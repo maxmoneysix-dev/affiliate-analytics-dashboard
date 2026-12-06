@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Affiliate Analytics Dashboard</title>
+<style>
+  :root {
+    --bg:#0b0d12; --panel:#151821; --panel2:#1d212c; --border:#2a2f3d;
+    --text:#e8eaed; --muted:#9aa0a6; --accent:#6366f1; --accent2:#818cf8;
+    --green:#22c55e; --amber:#f59e0b; --red:#ef4444; --cyan:#22d3ee;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text)}
+  header{padding:16px 22px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+  header h1{margin:0;font-size:20px}
+  header .sub{color:var(--muted);font-size:12px}
+  .badge-live{display:inline-flex;align-items:center;gap:6px;background:#14532d;color:#86efac;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700}
+  .dot{width:8px;height:8px;border-radius:50%;background:#86efac;animation:pulse 1.4s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .wrap{max-width:1400px;margin:0 auto;padding:18px 22px}
+  .row{display:grid;gap:14px}
+  .kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+  .kpi{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px}
+  .kpi .v{font-size:26px;font-weight:700}
+  .kpi .l{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+  .kpi .delta{font-size:11px;margin-top:4px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px}
+  .card h2{margin:0 0 12px;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .charts{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+  .charts2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  @media(max-width:900px){.charts,.charts2{grid-template-columns:1fr}}
+  canvas{width:100%;height:220px;display:block}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  select,input{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:8px;font-size:13px}
+  .btn{background:var(--accent);color:#fff;border:none;padding:7px 12px;border-radius:8px;cursor:pointer;font-weight:600;font-size:12px}
+  .btn.secondary{background:var(--panel2);border:1px solid var(--border)}
+  .btn.sm{padding:4px 8px;font-size:11px}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);font-size:12px;vertical-align:top}
+  th{color:var(--muted);font-weight:600;text-transform:uppercase;font-size:10px;letter-spacing:.5px}
+  tr:hover{background:var(--panel2)}
+  .feed{max-height:320px;overflow:auto}
+  .feed .item{padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;display:flex;gap:8px;align-items:center}
+  .feed .time{color:var(--muted);min-width:70px}
+  .feed .link{color:var(--accent2)}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:6px}
+  .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+  .note{color:var(--muted);font-size:11px;margin-top:8px}
+  footer{text-align:center;color:var(--muted);font-size:11px;padding:16px}
+  .config{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:14px;font-size:12px}
+  .config code{background:#000;padding:2px 6px;border-radius:4px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Affiliate Analytics Dashboard</h1>
+    <div class="sub">Real-time click tracking · who, where, when, from what device</div>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <span class="badge-live"><span class="dot"></span><span id="modeLabel">DEMO MODE</span></span>
+    <button class="btn secondary sm" id="exportBtn">Export CSV</button>
+  </div>
+</header>
+<div class="wrap">
+
+  <div class="config" id="configBox">
+    <strong>Backend:</strong> <span id="backendStatus">Not configured — running in demo mode (simulated clicks).</span>
+    To go live: deploy the Cloudflare Worker in <code>affiliate-backend/</code>, then set <code>window.BACKEND_URL</code> in this file (or paste below).
+    <div style="margin-top:6px;display:flex;gap:6px">
+      <input id="backendInput" placeholder="https://your-worker.your-subdomain.workers.dev" style="flex:1" />
+      <button class="btn sm" id="connectBtn">Connect</button>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <select id="rangeSel">
+      <option value="24h">Last 24 hours</option>
+      <option value="7d" selected>Last 7 days</option>
+      <option value="30d">Last 30 days</option>
+    </select>
+    <select id="linkSel"><option value="">All links</option></select>
+    <select id="deviceSel">
+      <option value="">All devices</option>
+      <option value="desktop">Desktop</option>
+      <option value="mobile">Mobile</option>
+      <option value="tablet">Tablet</option>
+    </select>
+    <select id="countrySel"><option value="">All countries</option></select>
+  </div>
+
+  <div class="row kpis">
+    <div class="kpi"><div class="v" id="kTotal">0</div><div class="l">Total Clicks</div><div class="delta" id="kTotalD"></div></div>
+    <div class="kpi"><div class="v" id="kUnique">0</div><div class="l">Unique Sessions</div></div>
+    <div class="kpi"><div class="v" id="kToday">0</div><div class="l">Clicks Today</div></div>
+    <div class="kpi"><div class="v" id="kTopLink">-</div><div class="l">Top Link</div></div>
+    <div class="kpi"><div class="v" id="kTopCountry">-</div><div class="l">Top Country</div></div>
+    <div class="kpi"><div class="v" id="kAvg">0</div><div class="l">Avg / Day</div></div>
+  </div>
+
+  <div class="charts" style="margin-top:14px">
+    <div class="card">
+      <h2>Clicks Over Time</h2>
+      <canvas id="timeChart"></canvas>
+      <div class="legend"><span style="color:#818cf8">Clicks</span><span style="color:#22d3ee">Unique sessions</span></div>
+    </div>
+    <div class="card">
+      <h2>Top Links</h2>
+      <canvas id="linksChart"></canvas>
+    </div>
+  </div>
+
+  <div class="charts2" style="margin-top:14px">
+    <div class="card">
+      <h2>By Device</h2>
+      <canvas id="deviceChart"></canvas>
+    </div>
+    <div class="card">
+      <h2>By Country</h2>
+      <canvas id="countryChart"></canvas>
+    </div>
+    <div class="card">
+      <h2>By Referrer</h2>
+      <canvas id="refChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h2>Live Click Feed</h2>
+    <div class="feed" id="feed"></div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h2>Breakdown Table</h2>
+    <div style="overflow:auto">
+      <table>
+        <thead><tr><th>Link</th><th>Category</th><th>Clicks</th><th>Unique</th><th>Top Device</th><th>Top Country</th><th>Last Click</th></tr></thead>
+        <tbody id="breakdown"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<footer>Events stored locally in demo mode. Deploy the Cloudflare Worker backend for real cross-device tracking. See README.</footer>
+
+<script>
+// ===== Backend adapter =====
+let BACKEND_URL = localStorage.getItem('aff_backend_url') || '';
+window.BACKEND_URL = BACKEND_URL;
+const STORAGE_KEY = 'aff_analytics_v1';
+const LINKS_KEY = 'aff_links_v1';
+
+// Demo seed links (mirror tracker)
+const DEMO_LINKS = [
+  {id:'l1',name:'NeeDoh Nice Cube',category:'Toys',url:'https://amzn.to/needoh'},
+  {id:'l2',name:'Mighty Patch',category:'Beauty',url:'https://amzn.to/mightypatch'},
+  {id:'l3',name:'Ninja SLUSHi',category:'Kitchen',url:'https://amzn.to/ninjaslushi'},
+  {id:'l4',name:'HydroJug',category:'Hydration',url:'https://amzn.to/hydrojug'},
+  {id:'l5',name:'AquaSonic Pink Vibe',category:'Beauty',url:'https://amzn.to/aquasonic'},
+  {id:'l6',name:'Kodak PIXPRO FZ55',category:'Tech',url:'https://amzn.to/kodak'},
+  {id:'l7',name:'ZELUS Weighted Vest',category:'Fitness',url:'https://amzn.to/zelus'},
+  {id:'l8',name:'AirPods Pro 3',category:'Tech',url:'https://amzn.to/airpods'},
+  {id:'l9',name:'Owala FreeSip',category:'Hydration',url:'https://amzn.to/owala'},
+  {id:'l10',name:'Stanley Quencher',category:'Hydration',url:'https://amzn.to/stanley'},
+];
+
+const DEVICES = ['desktop','mobile','tablet'];
+const COUNTRIES = ['US','UK','CA','AU','DE','FR','BR','IN','JP','MX'];
+const BROWSERS = ['Chrome','Safari','Edge','Firefox'];
+const REFERRERS = ['tiktok.com','youtube.com','instagram.com','google.com','direct','twitter.com','reddit.com'];
+
+function loadEvents(){ try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');}catch(e){return [];} }
+function saveEvents(e){ localStorage.setItem(STORAGE_KEY, JSON.stringify(e)); }
+function loadLinks(){ try{const l=JSON.parse(localStorage.getItem(LINKS_KEY)||'null'); return l||DEMO_LINKS;}catch(e){return DEMO_LINKS;} }
+
+let links = loadLinks();
+let events = loadEvents();
+
+// Seed demo data if empty
+function seedDemo(){
+  if(events.length>0) return;
+  const now = Date.now();
+  const day = 86400000;
+  for(let i=0;i<420;i++){
+    const link = links[Math.floor(Math.random()*links.length)];
+    const ts = now - Math.random()*7*day;
+    events.push(makeEvent(link, ts));
+  }
+  saveEvents(events);
+}
+function makeEvent(link, ts){
+  return {
+    id: (Date.now().toString(36)+Math.random().toString(36).slice(2,8)),
+    linkId: link.id,
+    linkName: link.name,
+    category: link.category,
+    ts: new Date(ts||Date.now()).toISOString(),
+    referrer: REFERRERS[Math.floor(Math.random()*REFERRERS.length)],
+    device: DEVICES[Math.floor(Math.random()*3)] === 'x' ? 'desktop' : DEVICES[Math.floor(Math.random()*DEVICES.length)],
+    browser: BROWSERS[Math.floor(Math.random()*BROWSERS.length)],
+    country: COUNTRIES[Math.floor(Math.random()*COUNTRIES.length)],
+    campaign: Math.random()<0.4 ? ['summer','launch','viral','review'][Math.floor(Math.random()*4)] : '',
+    sessionId: 's'+Math.floor(Math.random()*180),
+  };
+}
+// fix device distribution
+function seedDevice(){ return Math.random()<0.55?'mobile':(Math.random()<0.7?'desktop':'tablet'); }
+
+// re-seed properly
+function seedDemo2(){
+  if(events.length>0) return;
+  const now = Date.now();
+  const day = 86400000;
+  for(let i=0;i<520;i++){
+    const link = links[Math.floor(Math.random()*links.length)];
+    const ts = now - Math.random()*7*day;
+    const e = makeEvent(link, ts);
+    e.device = seedDevice();
+    events.push(e);
+  }
+  saveEvents(events);
+}
+
+// Simulate live clicks
+function simulateClick(){
+  const link = links[Math.floor(Math.random()*links.length)];
+  const e = makeEvent(link, Date.now());
+  e.device = seedDevice();
+  events.push(e);
+  saveEvents(events);
+  if(events.length>5000) events = events.slice(-5000);
+  refresh();
+}
+
+function isDemo(){ return !BACKEND_URL; }
+
+// ===== Filtering =====
+function rangeMs(r){ return r==='24h'?86400000 : r==='7d'?7*86400000 : 30*86400000; }
+function filteredEvents(){
+  const now=Date.now();
+  const cutoff=now-rangeMs(document.getElementById('rangeSel').value);
+  const linkF=document.getElementById('linkSel').value;
+  const devF=document.getElementById('deviceSel').value;
+  const ctryF=document.getElementById('countrySel').value;
+  return events.filter(e=>{
+    const t=new Date(e.ts).getTime();
+    if(t<cutoff) return false;
+    if(linkF && e.linkId!==linkF) return false;
+    if(devF && e.device!==devF) return false;
+    if(ctryF && e.country!==ctryF) return false;
+    return true;
+  });
+}
+
+// ===== Aggregations =====
+function agg(fe){
+  const total=fe.length;
+  const unique=new Set(fe.map(e=>e.sessionId)).size;
+  const today=new Date(); today.setHours(0,0,0,0);
+  const todayMs=today.getTime();
+  const todayCount=fe.filter(e=>new Date(e.ts).getTime()>=todayMs).length;
+  // top link
+  const byLink={};
+  fe.forEach(e=>{ byLink[e.linkId]=byLink[e.linkId]||{name:e.linkName,clicks:0,sessions:new Set()}; byLink[e.linkId].clicks++; byLink[e.linkId].sessions.add(e.sessionId); });
+  const topLink = Object.values(byLink).sort((a,b)=>b.clicks-a.clicks)[0];
+  // top country
+  const byCountry={};
+  fe.forEach(e=>{ byCountry[e.country]=(byCountry[e.country]||0)+1; });
+  const topCountry = Object.entries(byCountry).sort((a,b)=>b[1]-a[1])[0];
+  // avg/day
+  const days = rangeMs(document.getElementById('rangeSel').value)/86400000;
+  const avg = (total/days).toFixed(1);
+  return {total,unique,todayCount,topLink,topCountry,avg,byLink,byCountry,byDevice:countBy(fe,'device'),byRef:countBy(fe,'referrer'),byBrowser:countBy(fe,'browser')};
+}
+function countBy(arr,key){const o={};arr.forEach(e=>{o[e[key]]=(o[e[key]]||0)+1;});return o;}
+
+// ===== Charts (canvas) =====
+function drawLine(canvas, series){
+  const ctx=canvas.getContext('2d');
+  const dpr=window.devicePixelRatio||1;
+  const w=canvas.clientWidth, h=canvas.clientHeight;
+  canvas.width=w*dpr; canvas.height=h*dpr; ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,w,h);
+  if(series.length===0) return;
+  const max=Math.max(...series.map(s=>Math.max(s.a,s.b)),1);
+  const pad={t:10,r:10,b:24,l:36};
+  const pw=w-pad.l-pad.r, ph=h-pad.t-pad.b;
+  // grid
+  ctx.strokeStyle='#2a2f3d'; ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){const y=pad.t+ph*(1-i/4);ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();
+    ctx.fillStyle='#9aa0a6';ctx.font='10px sans-serif';ctx.textAlign='right';ctx.fillText(Math.round(max*i/4),pad.l-4,y+3);}
+  // series a
+  drawSeries(ctx,series,'a',pw,ph,pad,max,'#818cf8');
+  drawSeries(ctx,series,'b',pw,ph,pad,max,'#22d3ee');
+  // x labels
+  ctx.fillStyle='#9aa0a6';ctx.font='10px sans-serif';ctx.textAlign='center';
+  const step=Math.max(1,Math.floor(series.length/6));
+  series.forEach((s,i)=>{if(i%step===0){const x=pad.l+pw*(i/(series.length-1||1));ctx.fillText(s.label,x,h-6);}});
+}
+function drawSeries(ctx,series,key,pw,ph,pad,max,color){
+  ctx.strokeStyle=color; ctx.lineWidth=2; ctx.beginPath();
+  series.forEach((s,i)=>{const x=pad.l+pw*(i/(series.length-1||1));const y=pad.t+ph*(1-s[key]/max);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+  ctx.stroke();
+  // fill
+  ctx.fillStyle=color+'22'; ctx.lineTo(pad.l+pw, pad.t+ph); ctx.lineTo(pad.l,pad.t+ph); ctx.closePath(); ctx.fill();
+}
+function drawBars(canvas, data, color){
+  const ctx=canvas.getContext('2d');
+  const dpr=window.devicePixelRatio||1;
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,w,h);
+  const entries=Object.entries(data).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  if(entries.length===0) return;
+  const max=entries[0][1]||1;
+  const barH=26, gap=6, left=6, top=8;
+  entries.forEach(([k,v],i)=>{
+    const y=top+i*(barH+gap);
+    const bw=(w-left-40)*(v/max);
+    ctx.fillStyle=color; ctx.fillRect(left,y,bw,barH);
+    ctx.fillStyle='#e8eaed'; ctx.font='11px sans-serif'; ctx.textAlign='left';
+    ctx.fillText(k.length>18?k.slice(0,17)+'…':k, left+6, y+17);
+    ctx.textAlign='right'; ctx.fillText(v, w-6, y+17);
+  });
+}
+function drawDonut(canvas, data){
+  const ctx=canvas.getContext('2d');
+  const dpr=window.devicePixelRatio||1;
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,w,h);
+  const entries=Object.entries(data).sort((a,b)=>b[1]-a[1]);
+  const total=entries.reduce((s,e)=>s+e[1],0)||1;
+  const colors=['#6366f1','#22d3ee','#22c55e','#f59e0b','#ef4444','#a78bfa'];
+  let start=-Math.PI/2;
+  const cx=w/2, cy=h/2, r=Math.min(w,h)/2-12, inner=r*0.55;
+  entries.forEach(([k,v],i)=>{
+    const ang=(v/total)*Math.PI*2;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,start,start+ang);ctx.closePath();
+    ctx.fillStyle=colors[i%colors.length];ctx.fill();
+    start+=ang;
+  });
+  // hole
+  ctx.beginPath();ctx.arc(cx,cy,inner,0,Math.PI*2);ctx.fillStyle=varBg();ctx.fill();
+  ctx.fillStyle='#e8eaed';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillText(total,cx,cy+5);
+}
+function varBg(){return getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#0b0d12';}
+
+// ===== Time series buckets =====
+function timeBuckets(fe, range){
+  const now=Date.now();
+  const ms=rangeMs(range);
+  const buckets=[];
+  const isHourly = range==='24h';
+  const step = isHourly?3600000:86400000;
+  const n = isHourly?24:(range==='7d'?7:30);
+  for(let i=n-1;i>=0;i--){
+    const end=now-i*step;
+    const start=end-step;
+    const slice=fe.filter(e=>{const t=new Date(e.ts).getTime();return t>=start && t<end;});
+    const label=isHourly? new Date(start).getHours()+':00' : new Date(start).toLocaleDateString('en',{month:'short',day:'numeric'});
+    buckets.push({label, a:slice.length, b:new Set(slice.map(e=>e.sessionId)).size});
+  }
+  return buckets;
+}
+
+// ===== Render =====
+function refresh(){
+  const fe=filteredEvents();
+  const a=agg(fe);
+  // KPIs
+  document.getElementById('kTotal').textContent=a.total.toLocaleString();
+  document.getElementById('kUnique').textContent=a.unique.toLocaleString();
+  document.getElementById('kToday').textContent=a.todayCount.toLocaleString();
+  document.getElementById('kTopLink').textContent=a.topLink?a.topLink.name.split(' ')[0]:'-';
+  document.getElementById('kTopCountry').textContent=a.topCountry?a.topCountry[0]:'-';
+  document.getElementById('kAvg').textContent=a.avg;
+  // link filter options
+  const linkSel=document.getElementById('linkSel');
+  const curLink=linkSel.value;
+  linkSel.innerHTML='<option value="">All links</option>'+links.map(l=>`<option value="${l.id}">${escapeHtml(l.name)}</option>`).join('');
+  linkSel.value=links.some(l=>l.id===curLink)?curLink:'';
+  // country filter
+  const cSel=document.getElementById('countrySel');
+  const curC=cSel.value;
+  const countries=[...new Set(events.map(e=>e.country))].sort();
+  cSel.innerHTML='<option value="">All countries</option>'+countries.map(c=>`<option value="${c}">${c}</option>`).join('');
+  cSel.value=countries.includes(curC)?curC:'';
+  // charts
+  const range=document.getElementById('rangeSel').value;
+  drawLine(document.getElementById('timeChart'), timeBuckets(fe,range));
+  const topLinksObj={};
+  Object.values(a.byLink).forEach(l=>{topLinksObj[l.name]=l.clicks;});
+  drawBars(document.getElementById('linksChart'), topLinksObj, '#6366f1');
+  drawDonut(document.getElementById('deviceChart'), a.byDevice);
+  drawDonut(document.getElementById('countryChart'), a.byCountry);
+  drawBars(document.getElementById('refChart'), a.byRef, '#22d3ee');
+  // feed
+  const feed=document.getElementById('feed');
+  const recent=[...fe].sort((x,y)=>new Date(y.ts)-new Date(x.ts)).slice(0,40);
+  feed.innerHTML=recent.map(e=>`
+    <div class="item">
+      <span class="time">${new Date(e.ts).toLocaleTimeString()}</span>
+      <span class="link">${escapeHtml(e.linkName)}</span>
+      <span style="color:var(--muted)">${e.device} · ${e.country} · ${e.referrer}</span>
+    </div>`).join('')||'<div style="color:var(--muted);padding:20px;text-align:center">No clicks in range.</div>';
+  // breakdown table
+  const tbody=document.getElementById('breakdown');
+  tbody.innerHTML=Object.entries(a.byLink).map(([id,l])=>{
+    const evs=fe.filter(e=>e.linkId===id);
+    const dev=countBy(evs,'device'); const topDev=Object.entries(dev).sort((x,y)=>y[1]-x[1])[0];
+    const cty=countBy(evs,'country'); const topCty=Object.entries(cty).sort((x,y)=>y[1]-x[1])[0];
+    const last=evs.sort((x,y)=>new Date(y.ts)-new Date(x.ts))[0];
+    const link=links.find(x=>x.id===id);
+    return `<tr>
+      <td><strong>${escapeHtml(l.name)}</strong></td>
+      <td>${escapeHtml(link?.category||'-')}</td>
+      <td>${l.clicks}</td>
+      <td>${l.sessions.size}</td>
+      <td>${topDev?topDev[0]:'-'}</td>
+      <td>${topCty?topCty[0]:'-'}</td>
+      <td>${last?new Date(last.ts).toLocaleString():'-'}</td>
+    </tr>`;
+  }).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--muted)">No data</td></tr>';
+}
+
+function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+// ===== Backend connection =====
+function setBackend(url){
+  BACKEND_URL=url;
+  localStorage.setItem('aff_backend_url', url);
+  if(url){ document.getElementById('modeLabel').textContent='LIVE'; document.getElementById('backendStatus').textContent='Connected to '+url; }
+  else { document.getElementById('modeLabel').textContent='DEMO MODE'; document.getElementById('backendStatus').textContent='Not configured — demo mode.'; }
+}
+document.getElementById('connectBtn').addEventListener('click',()=>{
+  const v=document.getElementById('backendInput').value.trim();
+  setBackend(v);
+});
+document.getElementById('backendInput').value=BACKEND_URL;
+setBackend(BACKEND_URL);
+
+// Poll backend if configured
+async function pollBackend(){
+  if(!BACKEND_URL) return;
+  try{
+    const r=await fetch(BACKEND_URL+'/api/events?limit=500');
+    if(r.ok){ const d=await r.json(); if(Array.isArray(d.events)){ events=d.events; saveEvents(events); refresh(); } }
+  }catch(e){ console.warn('backend poll failed',e); }
+}
+
+// ===== Events =====
+document.getElementById('rangeSel').addEventListener('change', refresh);
+document.getElementById('linkSel').addEventListener('change', refresh);
+document.getElementById('deviceSel').addEventListener('change', refresh);
+document.getElementById('countrySel').addEventListener('change', refresh);
+document.getElementById('exportBtn').addEventListener('click', ()=>{
+  const fe=filteredEvents();
+  const headers=['ts','linkName','category','device','browser','country','referrer','campaign','sessionId'];
+  const rows=[headers.join(',')].concat(fe.map(e=>headers.map(h=>`"${String(e[h]||'').replace(/"/g,'""')}"`).join(',')));
+  const blob=new Blob([rows.join('\n')],{type:'text/csv'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='clicks.csv'; a.click();
+});
+
+// Init
+seedDemo2();
+refresh();
+if(BACKEND_URL) pollBackend();
+setInterval(()=>{ if(!BACKEND_URL) simulateClick(); else pollBackend(); }, 4000);
+setInterval(()=>{ if(BACKEND_URL) pollBackend(); }, 15000);
+window.addEventListener('resize', refresh);
+</script>
+</body>
+</html>
