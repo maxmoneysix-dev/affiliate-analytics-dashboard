@@ -1,0 +1,12 @@
+name = "affiliate-analytics"
+main = "analytics-worker.mjs"
+compatibility_date = "2025-06-01"
+
+[[d1_databases]]
+binding = "ANALYTICS_DB"
+database_name = "affiliate-analytics"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[triggers]
+crons = ["19 * * * *"]
