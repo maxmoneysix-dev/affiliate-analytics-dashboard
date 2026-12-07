@@ -1,474 +1,549 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Affiliate Analytics Dashboard</title>
-<style>
-  :root {
-    --bg:#0b0d12; --panel:#151821; --panel2:#1d212c; --border:#2a2f3d;
-    --text:#e8eaed; --muted:#9aa0a6; --accent:#6366f1; --accent2:#818cf8;
-    --green:#22c55e; --amber:#f59e0b; --red:#ef4444; --cyan:#22d3ee;
-  }
-  *{box-sizing:border-box}
-  body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text)}
-  header{padding:16px 22px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
-  header h1{margin:0;font-size:20px}
-  header .sub{color:var(--muted);font-size:12px}
-  .badge-live{display:inline-flex;align-items:center;gap:6px;background:#14532d;color:#86efac;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700}
-  .dot{width:8px;height:8px;border-radius:50%;background:#86efac;animation:pulse 1.4s infinite}
-  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
-  .wrap{max-width:1400px;margin:0 auto;padding:18px 22px}
-  .row{display:grid;gap:14px}
-  .kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
-  .kpi{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px}
-  .kpi .v{font-size:26px;font-weight:700}
-  .kpi .l{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
-  .kpi .delta{font-size:11px;margin-top:4px}
-  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px}
-  .card h2{margin:0 0 12px;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
-  .charts{display:grid;grid-template-columns:2fr 1fr;gap:14px}
-  .charts2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
-  @media(max-width:900px){.charts,.charts2{grid-template-columns:1fr}}
-  canvas{width:100%;height:220px;display:block}
-  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
-  select,input{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:8px;font-size:13px}
-  .btn{background:var(--accent);color:#fff;border:none;padding:7px 12px;border-radius:8px;cursor:pointer;font-weight:600;font-size:12px}
-  .btn.secondary{background:var(--panel2);border:1px solid var(--border)}
-  .btn.sm{padding:4px 8px;font-size:11px}
-  table{width:100%;border-collapse:collapse}
-  th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);font-size:12px;vertical-align:top}
-  th{color:var(--muted);font-weight:600;text-transform:uppercase;font-size:10px;letter-spacing:.5px}
-  tr:hover{background:var(--panel2)}
-  .feed{max-height:320px;overflow:auto}
-  .feed .item{padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;display:flex;gap:8px;align-items:center}
-  .feed .time{color:var(--muted);min-width:70px}
-  .feed .link{color:var(--accent2)}
-  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:6px}
-  .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
-  .note{color:var(--muted);font-size:11px;margin-top:8px}
-  footer{text-align:center;color:var(--muted);font-size:11px;padding:16px}
-  .config{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:14px;font-size:12px}
-  .config code{background:#000;padding:2px 6px;border-radius:4px}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="collector-url" content="https://affiliate-analytics.maxmmoney78.workers.dev">
+  <title>Affiliate Analytics</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0e1219;
+      --panel: #151b25;
+      --control: #1d2634;
+      --line: #303b4e;
+      --text: #f1f4fa;
+      --muted: #acb8cb;
+      --views: #a4a8ff;
+      --clicks: #68d9cc;
+      --warning: #ffcb89;
+      --error: #ff9da5;
+      font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    h1, h2, p, dl, dd { margin: 0; }
+    h1 { font-size: clamp(1.9rem, 4vw, 2.65rem); font-weight: 700; letter-spacing: -.04em; line-height: 1.16; }
+    h2 { font-size: 1.1rem; line-height: 1.35; letter-spacing: -.015em; }
+    p { color: var(--muted); }
+    .shell { width: min(1220px, 100%); margin-inline: auto; padding-inline: clamp(15px, 4vw, 36px); }
+    .masthead { border-bottom: 1px solid var(--line); }
+    .masthead .shell {
+      display: flex; justify-content: space-between; align-items: center;
+      column-gap: 24px; row-gap: 16px; flex-wrap: wrap; padding-block: 28px 23px;
+    }
+    .masthead p { margin-top: 5px; }
+    .connection { display: flex; align-items: flex-end; flex-direction: column; gap: 7px; }
+    .status {
+      display: inline-flex; gap: 7px; align-items: center; border: 1px solid var(--line); border-radius: 100px;
+      padding: 3px 10px; color: var(--muted); font-size: .82rem; font-weight: 650; white-space: nowrap;
+    }
+    .status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .status[data-state="connected"] { color: var(--clicks); }
+    .status[data-state="stale"] { color: var(--warning); }
+    .status[data-state="error"] { color: var(--error); }
+    .connection p { margin: 0; font-size: .8rem; font-variant-numeric: tabular-nums; }
+    main { display: grid; gap: 16px; padding-block: 22px 38px; }
+    .panel { min-width: 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+    .panel-head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+    .message { border-left: 3px solid var(--line); padding: 6px 0 6px 12px; }
+    .message[data-state="stale"] { border-color: var(--warning); }
+    .message[data-state="error"] { border-color: var(--error); }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+    .toolbar .field { min-width: 145px; }
+    .connection-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 14px; }
+    .connection-form label { flex: 1 1 210px; }
+    label, .field { display: grid; gap: 4px; }
+    label { color: var(--muted); font-size: .82rem; font-weight: 600; }
+    input, select, button {
+      min-height: 41px; min-width: 0; border: 1px solid var(--line); border-radius: 8px; color: var(--text);
+      background: var(--control); padding: 7px 11px; font: inherit;
+    }
+    button { font-weight: 650; cursor: pointer; }
+    button.primary { border-color: var(--views); background: var(--views); color: #101326; }
+    button:disabled { opacity: .65; cursor: wait; }
+    button.secondary { margin-left: auto; }
+    :focus-visible { outline: 2px solid var(--clicks); outline-offset: 3px; }
+    .totals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+    .total { min-width: 0; padding-block: 13px 14px; }
+    .total dt { color: var(--muted); font-size: .86rem; overflow-wrap: anywhere; }
+    .total dd { font-size: clamp(1.5rem, 3.2vw, 2.3rem); line-height: 1.2; font-weight: 680; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .total.views dd { color: var(--views); }
+    .total.clicks dd { color: var(--clicks); }
+    .overview { display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); gap: 16px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 13px; color: var(--muted); font-size: .8rem; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend span::before { content: ""; width: 9px; height: 9px; border-radius: 2px; background: var(--views); }
+    .legend span:last-child::before { background: var(--clicks); }
+    .chart { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 10px; padding-top: 4px; }
+    .axis { display: flex; flex-direction: column; justify-content: space-between; text-align: right; }
+    .axis, .chart-times { color: var(--muted); font-size: .76rem; font-variant-numeric: tabular-nums; }
+    .chart-times { display: flex; justify-content: space-between; grid-column: 2; margin-top: 5px; }
+    .plot {
+      display: flex; align-items: stretch; gap: 2px; min-width: 0; height: 144px; padding: 0 2px;
+      border-block: 1px solid var(--line);
+      background: linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat;
+    }
+    .bucket { display: flex; align-items: flex-end; justify-content: center; gap: 1px; flex: 1; min-width: 0; }
+    .bar { width: min(44%, 15px); background: var(--views); border-radius: 2px 2px 0 0; }
+    .bar:last-child { background: var(--clicks); }
+    .empty { display: grid; place-items: center; min-height: 74px; padding: 12px; text-align: center; color: var(--muted); }
+    #chart-empty { min-height: 143px; }
+    .coverage, .recent { list-style: none; padding: 0; margin: 0; }
+    .coverage li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 10px 0; }
+    .coverage li + li, .recent li + li { border-top: 1px solid var(--line); }
+    .coverage small, .recent small, .page-site { color: var(--muted); font-size: .81rem; }
+    .coverage small { text-align: right; }
+    .table-wrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; text-align: left; }
+    th, td { padding: 9px 5px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-size: .81rem; font-weight: 600; }
+    td { font-size: .9rem; }
+    tbody tr:last-child td { border-bottom: 0; }
+    th:first-child, td:first-child { padding-left: 0; width: 100%; }
+    .path { overflow-wrap: anywhere; }
+    .number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .recent li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; padding-block: 10px; }
+    .recent strong { font-size: .9rem; }
+    .event-path { grid-column: 1 / -1; }
+    .recent time { color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
+    footer { font-size: .8rem; }
+
+    @media (max-width: 790px) {
+      .totals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .overview { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 490px) {
+      .masthead .shell { align-items: start; flex-direction: column; padding-block: 20px 18px; }
+      .connection { align-items: flex-start; }
+      .panel { padding-inline: 12px; }
+      .totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .toolbar .field { flex: 1 1 125px; }
+      button.secondary { margin-left: 0; }
+      .number { white-space: normal; }
+    }
+  </style>
 </head>
 <body>
-<header>
-  <div>
-    <h1>Affiliate Analytics Dashboard</h1>
-    <div class="sub">Real-time click tracking · who, where, when, from what device</div>
-  </div>
-  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-    <span class="badge-live"><span class="dot"></span><span id="modeLabel">DEMO MODE</span></span>
-    <button class="btn secondary sm" id="exportBtn">Export CSV</button>
-  </div>
-</header>
-<div class="wrap">
-
-  <div class="config" id="configBox">
-    <strong>Backend:</strong> <span id="backendStatus">Not configured — running in demo mode (simulated clicks).</span>
-    To go live: deploy the Cloudflare Worker in <code>affiliate-backend/</code>, then set <code>window.BACKEND_URL</code> in this file (or paste below).
-    <div style="margin-top:6px;display:flex;gap:6px">
-      <input id="backendInput" placeholder="https://your-worker.your-subdomain.workers.dev" style="flex:1" />
-      <button class="btn sm" id="connectBtn">Connect</button>
+  <header class="masthead">
+    <div class="shell">
+      <div>
+        <h1>Affiliate Analytics</h1>
+        <p>Page views, outbound clicks, and advisor activity</p>
+      </div>
+      <div class="connection">
+        <span class="status" id="status" role="status" data-state="idle">Disconnected</span>
+        <p id="update-note" hidden>Last updated <time id="last-updated"></time></p>
+      </div>
     </div>
-  </div>
+  </header>
 
-  <div class="toolbar">
-    <select id="rangeSel">
-      <option value="24h">Last 24 hours</option>
-      <option value="7d" selected>Last 7 days</option>
-      <option value="30d">Last 30 days</option>
-    </select>
-    <select id="linkSel"><option value="">All links</option></select>
-    <select id="deviceSel">
-      <option value="">All devices</option>
-      <option value="desktop">Desktop</option>
-      <option value="mobile">Mobile</option>
-      <option value="tablet">Tablet</option>
-    </select>
-    <select id="countrySel"><option value="">All countries</option></select>
-  </div>
+  <main class="shell">
+    <section class="panel" id="connect-panel" aria-labelledby="connect-title">
+      <div class="panel-head"><h2 id="connect-title">Connect your collector</h2></div>
+      <p>Enter your collector’s HTTPS origin and read-only token for this session.</p>
+      <form id="connect-form" class="connection-form" autocomplete="off">
+        <label for="collector">Collector URL
+          <input id="collector" type="url" placeholder="https://collector.example.com" required spellcheck="false">
+        </label>
+        <label for="token">Read-only token
+          <input id="token" type="password" required autocomplete="off">
+        </label>
+        <button class="primary" id="connect" type="submit">Connect</button>
+      </form>
+    </section>
 
-  <div class="row kpis">
-    <div class="kpi"><div class="v" id="kTotal">0</div><div class="l">Total Clicks</div><div class="delta" id="kTotalD"></div></div>
-    <div class="kpi"><div class="v" id="kUnique">0</div><div class="l">Unique Sessions</div></div>
-    <div class="kpi"><div class="v" id="kToday">0</div><div class="l">Clicks Today</div></div>
-    <div class="kpi"><div class="v" id="kTopLink">-</div><div class="l">Top Link</div></div>
-    <div class="kpi"><div class="v" id="kTopCountry">-</div><div class="l">Top Country</div></div>
-    <div class="kpi"><div class="v" id="kAvg">0</div><div class="l">Avg / Day</div></div>
-  </div>
+    <p class="message" id="message" aria-live="polite" hidden></p>
 
-  <div class="charts" style="margin-top:14px">
-    <div class="card">
-      <h2>Clicks Over Time</h2>
-      <canvas id="timeChart"></canvas>
-      <div class="legend"><span style="color:#818cf8">Clicks</span><span style="color:#22d3ee">Unique sessions</span></div>
+    <div class="toolbar">
+      <div class="field">
+        <label for="site">Site</label>
+        <select id="site">
+          <option value="all">All sites</option>
+          <option value="jewel">Jewel</option>
+          <option value="charlie">Charlie</option>
+          <option value="titan">Titan</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="range">Time range</label>
+        <select id="range">
+          <option value="30">Last 30 minutes</option>
+          <option value="60" selected>Last hour</option>
+          <option value="1440">Last 24 hours</option>
+        </select>
+      </div>
+      <button id="disconnect" class="secondary" type="button" hidden>Disconnect</button>
     </div>
-    <div class="card">
-      <h2>Top Links</h2>
-      <canvas id="linksChart"></canvas>
+
+    <dl class="totals" aria-label="Activity totals">
+      <div class="panel total views"><dt>Page views</dt><dd id="pageViews">—</dd></div>
+      <div class="panel total clicks"><dt>Outbound clicks</dt><dd id="outboundClicks">—</dd></div>
+      <div class="panel total"><dt>Quiz filters</dt><dd id="quizFilters">—</dd></div>
+      <div class="panel total"><dt>Advisor opens</dt><dd id="advisorOpens">—</dd></div>
+      <div class="panel total"><dt>Unanswered requests</dt><dd id="unanswered">—</dd></div>
+    </dl>
+
+    <div class="overview">
+      <section class="panel" aria-labelledby="chart-title">
+        <div class="panel-head">
+          <h2 id="chart-title">Activity over time</h2>
+          <div class="legend"><span>Page views</span><span>Outbound clicks</span></div>
+        </div>
+        <p class="empty" id="chart-empty">Waiting for data.</p>
+        <div class="chart" id="chart" role="img" aria-label="Page views and outbound clicks over time" hidden>
+          <div class="axis" aria-hidden="true"><span id="chart-max"></span><span>0</span></div>
+          <div class="plot" id="plot" aria-hidden="true"></div>
+          <div class="chart-times" aria-hidden="true"><time id="chart-start"></time><time id="chart-end"></time></div>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="coverage-title">
+        <div class="panel-head"><h2 id="coverage-title">Site coverage</h2></div>
+        <p class="empty" id="coverage-empty">Waiting for data.</p>
+        <ul class="coverage" id="coverage" hidden></ul>
+      </section>
     </div>
-  </div>
 
-  <div class="charts2" style="margin-top:14px">
-    <div class="card">
-      <h2>By Device</h2>
-      <canvas id="deviceChart"></canvas>
-    </div>
-    <div class="card">
-      <h2>By Country</h2>
-      <canvas id="countryChart"></canvas>
-    </div>
-    <div class="card">
-      <h2>By Referrer</h2>
-      <canvas id="refChart"></canvas>
-    </div>
-  </div>
+    <section class="panel" aria-labelledby="pages-title">
+      <div class="panel-head"><h2 id="pages-title">Top pages</h2></div>
+      <p class="empty" id="pages-empty">Waiting for data.</p>
+      <div class="table-wrap" id="pages-table" hidden>
+        <table aria-label="Top pages">
+          <thead><tr><th scope="col">Page</th><th class="number" scope="col">Views</th><th class="number" scope="col">Outbound clicks</th></tr></thead>
+          <tbody id="pages"></tbody>
+        </table>
+      </div>
+    </section>
 
-  <div class="card" style="margin-top:14px">
-    <h2>Live Click Feed</h2>
-    <div class="feed" id="feed"></div>
-  </div>
+    <section class="panel" aria-labelledby="recent-title">
+      <div class="panel-head"><h2 id="recent-title">Recent activity</h2></div>
+      <p class="empty" id="recent-empty">Waiting for data.</p>
+      <ul class="recent" id="recent" hidden></ul>
+    </section>
 
-  <div class="card" style="margin-top:14px">
-    <h2>Breakdown Table</h2>
-    <div style="overflow:auto">
-      <table>
-        <thead><tr><th>Link</th><th>Category</th><th>Clicks</th><th>Unique</th><th>Top Device</th><th>Top Country</th><th>Last Click</th></tr></thead>
-        <tbody id="breakdown"></tbody>
-      </table>
-    </div>
-  </div>
-</div>
-<footer>Events stored locally in demo mode. Deploy the Cloudflare Worker backend for real cross-device tracking. See README.</footer>
+    <footer><p>Site activity only. Your affiliate program reports sales separately.</p></footer>
+  </main>
 
-<script>
-// ===== Backend adapter =====
-let BACKEND_URL = localStorage.getItem('aff_backend_url') || '';
-window.BACKEND_URL = BACKEND_URL;
-const STORAGE_KEY = 'aff_analytics_v1';
-const LINKS_KEY = 'aff_links_v1';
+  <script>
+    "use strict";
 
-// Demo seed links (mirror tracker)
-const DEMO_LINKS = [
-  {id:'l1',name:'NeeDoh Nice Cube',category:'Toys',url:'https://amzn.to/needoh'},
-  {id:'l2',name:'Mighty Patch',category:'Beauty',url:'https://amzn.to/mightypatch'},
-  {id:'l3',name:'Ninja SLUSHi',category:'Kitchen',url:'https://amzn.to/ninjaslushi'},
-  {id:'l4',name:'HydroJug',category:'Hydration',url:'https://amzn.to/hydrojug'},
-  {id:'l5',name:'AquaSonic Pink Vibe',category:'Beauty',url:'https://amzn.to/aquasonic'},
-  {id:'l6',name:'Kodak PIXPRO FZ55',category:'Tech',url:'https://amzn.to/kodak'},
-  {id:'l7',name:'ZELUS Weighted Vest',category:'Fitness',url:'https://amzn.to/zelus'},
-  {id:'l8',name:'AirPods Pro 3',category:'Tech',url:'https://amzn.to/airpods'},
-  {id:'l9',name:'Owala FreeSip',category:'Hydration',url:'https://amzn.to/owala'},
-  {id:'l10',name:'Stanley Quencher',category:'Hydration',url:'https://amzn.to/stanley'},
-];
+    const byId = (id) => document.getElementById(id);
+    const siteNames = new Map([["jewel", "Jewel"], ["charlie", "Charlie"], ["titan", "Titan"]]);
+    const eventNames = new Map([
+      ["page_view", "Page view"], ["outbound_click", "Outbound click"], ["quiz_filter", "Quiz filter"],
+      ["advisor_open", "Advisor opened"], ["advisor_unanswered", "Unanswered advisor request"],
+    ]);
+    const localCollector = ["127.0.0.1", "localhost"].includes(location.hostname)
+      && ["http:", "https:"].includes(location.protocol);
+    const collectorField = byId("collector");
+    const tokenField = byId("token");
+    const connectButton = byId("connect");
+    const connectPanel = byId("connect-panel");
+    const disconnectButton = byId("disconnect");
+    const siteField = byId("site");
+    const rangeField = byId("range");
+    const metricKeys = ["pageViews", "outboundClicks", "quizFilters", "advisorOpens", "unanswered"];
+    const numbers = new Intl.NumberFormat();
+    const dateTimes = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+    const times = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+    const updateTimes = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" });
 
-const DEVICES = ['desktop','mobile','tablet'];
-const COUNTRIES = ['US','UK','CA','AU','DE','FR','BR','IN','JP','MX'];
-const BROWSERS = ['Chrome','Safari','Edge','Firefox'];
-const REFERRERS = ['tiktok.com','youtube.com','instagram.com','google.com','direct','twitter.com','reddit.com'];
+    let connection = localCollector ? { origin: location.origin } : null;
+    let validating = false;
+    let snapshot = null;
+    let request = null;
+    let refreshQueued = false;
+    let timer;
 
-function loadEvents(){ try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');}catch(e){return [];} }
-function saveEvents(e){ localStorage.setItem(STORAGE_KEY, JSON.stringify(e)); }
-function loadLinks(){ try{const l=JSON.parse(localStorage.getItem(LINKS_KEY)||'null'); return l||DEMO_LINKS;}catch(e){return DEMO_LINKS;} }
+    function setStatus(state, label, detail = "") {
+      const status = byId("status");
+      const message = byId("message");
+      status.dataset.state = state;
+      if (status.textContent !== label) status.textContent = label;
+      message.dataset.state = state;
+      message.hidden = !detail;
+      if (message.textContent !== detail) message.textContent = detail;
+    }
 
-let links = loadLinks();
-let events = loadEvents();
+    function element(tag, value, className) {
+      const node = document.createElement(tag);
+      if (value !== undefined) node.textContent = value;
+      if (className) node.className = className;
+      return node;
+    }
 
-// Seed demo data if empty
-function seedDemo(){
-  if(events.length>0) return;
-  const now = Date.now();
-  const day = 86400000;
-  for(let i=0;i<420;i++){
-    const link = links[Math.floor(Math.random()*links.length)];
-    const ts = now - Math.random()*7*day;
-    events.push(makeEvent(link, ts));
-  }
-  saveEvents(events);
-}
-function makeEvent(link, ts){
-  return {
-    id: (Date.now().toString(36)+Math.random().toString(36).slice(2,8)),
-    linkId: link.id,
-    linkName: link.name,
-    category: link.category,
-    ts: new Date(ts||Date.now()).toISOString(),
-    referrer: REFERRERS[Math.floor(Math.random()*REFERRERS.length)],
-    device: DEVICES[Math.floor(Math.random()*3)] === 'x' ? 'desktop' : DEVICES[Math.floor(Math.random()*DEVICES.length)],
-    browser: BROWSERS[Math.floor(Math.random()*BROWSERS.length)],
-    country: COUNTRIES[Math.floor(Math.random()*COUNTRIES.length)],
-    campaign: Math.random()<0.4 ? ['summer','launch','viral','review'][Math.floor(Math.random()*4)] : '',
-    sessionId: 's'+Math.floor(Math.random()*180),
-  };
-}
-// fix device distribution
-function seedDevice(){ return Math.random()<0.55?'mobile':(Math.random()<0.7?'desktop':'tablet'); }
+    function siteName(site) {
+      return siteNames.get(site) ?? site;
+    }
 
-// re-seed properly
-function seedDemo2(){
-  if(events.length>0) return;
-  const now = Date.now();
-  const day = 86400000;
-  for(let i=0;i<520;i++){
-    const link = links[Math.floor(Math.random()*links.length)];
-    const ts = now - Math.random()*7*day;
-    const e = makeEvent(link, ts);
-    e.device = seedDevice();
-    events.push(e);
-  }
-  saveEvents(events);
-}
+    function renderTime(node, at, formatter) {
+      node.dateTime = at ?? "";
+      node.textContent = at ? formatter.format(new Date(at)) : "";
+      node.title = at ? dateTimes.format(new Date(at)) : "";
+    }
 
-// Simulate live clicks
-function simulateClick(){
-  const link = links[Math.floor(Math.random()*links.length)];
-  const e = makeEvent(link, Date.now());
-  e.device = seedDevice();
-  events.push(e);
-  saveEvents(events);
-  if(events.length>5000) events = events.slice(-5000);
-  refresh();
-}
+    function renderRows(target, empty, rows, renderRow, emptyText, container = target) {
+      target.replaceChildren(...rows.map(renderRow));
+      container.hidden = rows.length === 0;
+      empty.hidden = rows.length > 0;
+      empty.textContent = emptyText;
+    }
 
-function isDemo(){ return !BACKEND_URL; }
+    function renderChart(series, waitingText) {
+      const max = series.reduce((peak, bucket) => Math.max(peak, bucket.pageViews, bucket.outboundClicks), 0);
+      byId("chart").hidden = max === 0;
+      byId("chart-empty").hidden = max > 0;
+      byId("chart-empty").textContent = waitingText || "No page views or outbound clicks in this range.";
+      const plot = byId("plot");
+      plot.replaceChildren();
+      if (!max) return;
 
-// ===== Filtering =====
-function rangeMs(r){ return r==='24h'?86400000 : r==='7d'?7*86400000 : 30*86400000; }
-function filteredEvents(){
-  const now=Date.now();
-  const cutoff=now-rangeMs(document.getElementById('rangeSel').value);
-  const linkF=document.getElementById('linkSel').value;
-  const devF=document.getElementById('deviceSel').value;
-  const ctryF=document.getElementById('countrySel').value;
-  return events.filter(e=>{
-    const t=new Date(e.ts).getTime();
-    if(t<cutoff) return false;
-    if(linkF && e.linkId!==linkF) return false;
-    if(devF && e.device!==devF) return false;
-    if(ctryF && e.country!==ctryF) return false;
-    return true;
-  });
-}
+      const first = new Date(series[0].at);
+      const last = new Date(series.at(-1).at);
+      const formatter = first.toDateString() === last.toDateString() ? times : dateTimes;
+      renderTime(byId("chart-start"), series[0].at, formatter);
+      renderTime(byId("chart-end"), series.length > 1 ? series.at(-1).at : null, formatter);
+      byId("chart-max").textContent = numbers.format(max);
+      byId("chart").setAttribute("aria-label",
+        "Page views and outbound clicks from " + dateTimes.format(first) + " to " + dateTimes.format(last)
+          + ". Highest interval count " + numbers.format(max) + ".");
+      const fragment = document.createDocumentFragment();
+      for (const bucket of series) {
+        const group = element("div", undefined, "bucket");
+        group.title = dateTimes.format(new Date(bucket.at))
+          + " · " + numbers.format(bucket.pageViews) + " page views"
+          + " · " + numbers.format(bucket.outboundClicks) + " outbound clicks";
+        for (const count of [bucket.pageViews, bucket.outboundClicks]) {
+          const bar = element("div", undefined, "bar");
+          bar.style.height = (count / max * 100) + "%";
+          if (count > 0) bar.style.minHeight = "2px";
+          group.append(bar);
+        }
+        fragment.append(group);
+      }
+      plot.append(fragment);
+    }
 
-// ===== Aggregations =====
-function agg(fe){
-  const total=fe.length;
-  const unique=new Set(fe.map(e=>e.sessionId)).size;
-  const today=new Date(); today.setHours(0,0,0,0);
-  const todayMs=today.getTime();
-  const todayCount=fe.filter(e=>new Date(e.ts).getTime()>=todayMs).length;
-  // top link
-  const byLink={};
-  fe.forEach(e=>{ byLink[e.linkId]=byLink[e.linkId]||{name:e.linkName,clicks:0,sessions:new Set()}; byLink[e.linkId].clicks++; byLink[e.linkId].sessions.add(e.sessionId); });
-  const topLink = Object.values(byLink).sort((a,b)=>b.clicks-a.clicks)[0];
-  // top country
-  const byCountry={};
-  fe.forEach(e=>{ byCountry[e.country]=(byCountry[e.country]||0)+1; });
-  const topCountry = Object.entries(byCountry).sort((a,b)=>b[1]-a[1])[0];
-  // avg/day
-  const days = rangeMs(document.getElementById('rangeSel').value)/86400000;
-  const avg = (total/days).toFixed(1);
-  return {total,unique,todayCount,topLink,topCountry,avg,byLink,byCountry,byDevice:countBy(fe,'device'),byRef:countBy(fe,'referrer'),byBrowser:countBy(fe,'browser')};
-}
-function countBy(arr,key){const o={};arr.forEach(e=>{o[e[key]]=(o[e[key]]||0)+1;});return o;}
+    function render(data, waitingText = "") {
+      for (const key of metricKeys) byId(key).textContent = data ? numbers.format(data.totals[key]) : "—";
+      byId("update-note").hidden = !data;
+      renderTime(byId("last-updated"), data?.updatedAt, updateTimes);
+      renderChart(data?.series ?? [], waitingText);
+      renderRows(byId("coverage"), byId("coverage-empty"), data?.coverage ?? [], ({ site, lastSeen }) => {
+        const row = element("li");
+        const status = element("small", lastSeen ? "Last event " : "Awaiting first event");
+        if (lastSeen) {
+          const time = element("time");
+          renderTime(time, lastSeen, dateTimes);
+          status.append(time);
+        }
+        row.append(element("strong", siteName(site)), status);
+        return row;
+      }, waitingText || "No site coverage is available.");
 
-// ===== Charts (canvas) =====
-function drawLine(canvas, series){
-  const ctx=canvas.getContext('2d');
-  const dpr=window.devicePixelRatio||1;
-  const w=canvas.clientWidth, h=canvas.clientHeight;
-  canvas.width=w*dpr; canvas.height=h*dpr; ctx.scale(dpr,dpr);
-  ctx.clearRect(0,0,w,h);
-  if(series.length===0) return;
-  const max=Math.max(...series.map(s=>Math.max(s.a,s.b)),1);
-  const pad={t:10,r:10,b:24,l:36};
-  const pw=w-pad.l-pad.r, ph=h-pad.t-pad.b;
-  // grid
-  ctx.strokeStyle='#2a2f3d'; ctx.lineWidth=1;
-  for(let i=0;i<=4;i++){const y=pad.t+ph*(1-i/4);ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();
-    ctx.fillStyle='#9aa0a6';ctx.font='10px sans-serif';ctx.textAlign='right';ctx.fillText(Math.round(max*i/4),pad.l-4,y+3);}
-  // series a
-  drawSeries(ctx,series,'a',pw,ph,pad,max,'#818cf8');
-  drawSeries(ctx,series,'b',pw,ph,pad,max,'#22d3ee');
-  // x labels
-  ctx.fillStyle='#9aa0a6';ctx.font='10px sans-serif';ctx.textAlign='center';
-  const step=Math.max(1,Math.floor(series.length/6));
-  series.forEach((s,i)=>{if(i%step===0){const x=pad.l+pw*(i/(series.length-1||1));ctx.fillText(s.label,x,h-6);}});
-}
-function drawSeries(ctx,series,key,pw,ph,pad,max,color){
-  ctx.strokeStyle=color; ctx.lineWidth=2; ctx.beginPath();
-  series.forEach((s,i)=>{const x=pad.l+pw*(i/(series.length-1||1));const y=pad.t+ph*(1-s[key]/max);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
-  ctx.stroke();
-  // fill
-  ctx.fillStyle=color+'22'; ctx.lineTo(pad.l+pw, pad.t+ph); ctx.lineTo(pad.l,pad.t+ph); ctx.closePath(); ctx.fill();
-}
-function drawBars(canvas, data, color){
-  const ctx=canvas.getContext('2d');
-  const dpr=window.devicePixelRatio||1;
-  const w=canvas.clientWidth,h=canvas.clientHeight;
-  canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);
-  ctx.clearRect(0,0,w,h);
-  const entries=Object.entries(data).sort((a,b)=>b[1]-a[1]).slice(0,6);
-  if(entries.length===0) return;
-  const max=entries[0][1]||1;
-  const barH=26, gap=6, left=6, top=8;
-  entries.forEach(([k,v],i)=>{
-    const y=top+i*(barH+gap);
-    const bw=(w-left-40)*(v/max);
-    ctx.fillStyle=color; ctx.fillRect(left,y,bw,barH);
-    ctx.fillStyle='#e8eaed'; ctx.font='11px sans-serif'; ctx.textAlign='left';
-    ctx.fillText(k.length>18?k.slice(0,17)+'…':k, left+6, y+17);
-    ctx.textAlign='right'; ctx.fillText(v, w-6, y+17);
-  });
-}
-function drawDonut(canvas, data){
-  const ctx=canvas.getContext('2d');
-  const dpr=window.devicePixelRatio||1;
-  const w=canvas.clientWidth,h=canvas.clientHeight;
-  canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);
-  ctx.clearRect(0,0,w,h);
-  const entries=Object.entries(data).sort((a,b)=>b[1]-a[1]);
-  const total=entries.reduce((s,e)=>s+e[1],0)||1;
-  const colors=['#6366f1','#22d3ee','#22c55e','#f59e0b','#ef4444','#a78bfa'];
-  let start=-Math.PI/2;
-  const cx=w/2, cy=h/2, r=Math.min(w,h)/2-12, inner=r*0.55;
-  entries.forEach(([k,v],i)=>{
-    const ang=(v/total)*Math.PI*2;
-    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,start,start+ang);ctx.closePath();
-    ctx.fillStyle=colors[i%colors.length];ctx.fill();
-    start+=ang;
-  });
-  // hole
-  ctx.beginPath();ctx.arc(cx,cy,inner,0,Math.PI*2);ctx.fillStyle=varBg();ctx.fill();
-  ctx.fillStyle='#e8eaed';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillText(total,cx,cy+5);
-}
-function varBg(){return getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#0b0d12';}
+      renderRows(byId("pages"), byId("pages-empty"), data?.topPages ?? [], (page) => {
+        const row = element("tr");
+        const pageCell = element("td");
+        pageCell.append(element("div", page.path || "/", "path"), element("small", siteName(page.site), "page-site"));
+        row.append(pageCell, element("td", numbers.format(page.pageViews), "number"),
+          element("td", numbers.format(page.outboundClicks), "number"));
+        return row;
+      }, waitingText || "No page activity in this range.", byId("pages-table"));
 
-// ===== Time series buckets =====
-function timeBuckets(fe, range){
-  const now=Date.now();
-  const ms=rangeMs(range);
-  const buckets=[];
-  const isHourly = range==='24h';
-  const step = isHourly?3600000:86400000;
-  const n = isHourly?24:(range==='7d'?7:30);
-  for(let i=n-1;i>=0;i--){
-    const end=now-i*step;
-    const start=end-step;
-    const slice=fe.filter(e=>{const t=new Date(e.ts).getTime();return t>=start && t<end;});
-    const label=isHourly? new Date(start).getHours()+':00' : new Date(start).toLocaleDateString('en',{month:'short',day:'numeric'});
-    buckets.push({label, a:slice.length, b:new Set(slice.map(e=>e.sessionId)).size});
-  }
-  return buckets;
-}
+      renderRows(byId("recent"), byId("recent-empty"), data?.recent ?? [], (event) => {
+        const row = element("li");
+        const time = element("time");
+        renderTime(time, event.at, updateTimes);
+        const detail = element("div", undefined, "event-path path");
+        detail.append(element("small", siteName(event.site) + " · "), element("span", event.path || "/"));
+        for (const value of [event.asin, event.placement]) {
+          if (value) detail.append(element("small", " · " + value));
+        }
+        row.append(element("strong", eventNames.get(event.type) ?? event.type), time, detail);
+        return row;
+      }, waitingText || "No events in this range.");
+    }
 
-// ===== Render =====
-function refresh(){
-  const fe=filteredEvents();
-  const a=agg(fe);
-  // KPIs
-  document.getElementById('kTotal').textContent=a.total.toLocaleString();
-  document.getElementById('kUnique').textContent=a.unique.toLocaleString();
-  document.getElementById('kToday').textContent=a.todayCount.toLocaleString();
-  document.getElementById('kTopLink').textContent=a.topLink?a.topLink.name.split(' ')[0]:'-';
-  document.getElementById('kTopCountry').textContent=a.topCountry?a.topCountry[0]:'-';
-  document.getElementById('kAvg').textContent=a.avg;
-  // link filter options
-  const linkSel=document.getElementById('linkSel');
-  const curLink=linkSel.value;
-  linkSel.innerHTML='<option value="">All links</option>'+links.map(l=>`<option value="${l.id}">${escapeHtml(l.name)}</option>`).join('');
-  linkSel.value=links.some(l=>l.id===curLink)?curLink:'';
-  // country filter
-  const cSel=document.getElementById('countrySel');
-  const curC=cSel.value;
-  const countries=[...new Set(events.map(e=>e.country))].sort();
-  cSel.innerHTML='<option value="">All countries</option>'+countries.map(c=>`<option value="${c}">${c}</option>`).join('');
-  cSel.value=countries.includes(curC)?curC:'';
-  // charts
-  const range=document.getElementById('rangeSel').value;
-  drawLine(document.getElementById('timeChart'), timeBuckets(fe,range));
-  const topLinksObj={};
-  Object.values(a.byLink).forEach(l=>{topLinksObj[l.name]=l.clicks;});
-  drawBars(document.getElementById('linksChart'), topLinksObj, '#6366f1');
-  drawDonut(document.getElementById('deviceChart'), a.byDevice);
-  drawDonut(document.getElementById('countryChart'), a.byCountry);
-  drawBars(document.getElementById('refChart'), a.byRef, '#22d3ee');
-  // feed
-  const feed=document.getElementById('feed');
-  const recent=[...fe].sort((x,y)=>new Date(y.ts)-new Date(x.ts)).slice(0,40);
-  feed.innerHTML=recent.map(e=>`
-    <div class="item">
-      <span class="time">${new Date(e.ts).toLocaleTimeString()}</span>
-      <span class="link">${escapeHtml(e.linkName)}</span>
-      <span style="color:var(--muted)">${e.device} · ${e.country} · ${e.referrer}</span>
-    </div>`).join('')||'<div style="color:var(--muted);padding:20px;text-align:center">No clicks in range.</div>';
-  // breakdown table
-  const tbody=document.getElementById('breakdown');
-  tbody.innerHTML=Object.entries(a.byLink).map(([id,l])=>{
-    const evs=fe.filter(e=>e.linkId===id);
-    const dev=countBy(evs,'device'); const topDev=Object.entries(dev).sort((x,y)=>y[1]-x[1])[0];
-    const cty=countBy(evs,'country'); const topCty=Object.entries(cty).sort((x,y)=>y[1]-x[1])[0];
-    const last=evs.sort((x,y)=>new Date(y.ts)-new Date(x.ts))[0];
-    const link=links.find(x=>x.id===id);
-    return `<tr>
-      <td><strong>${escapeHtml(l.name)}</strong></td>
-      <td>${escapeHtml(link?.category||'-')}</td>
-      <td>${l.clicks}</td>
-      <td>${l.sessions.size}</td>
-      <td>${topDev?topDev[0]:'-'}</td>
-      <td>${topCty?topCty[0]:'-'}</td>
-      <td>${last?new Date(last.ts).toLocaleString():'-'}</td>
-    </tr>`;
-  }).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--muted)">No data</td></tr>';
-}
+    function originFrom(value) {
+      try {
+        const url = new URL(value.trim());
+        if (url.protocol === "https:" && url.href === url.origin + "/") return url.origin;
+      } catch {
+        // The form reports invalid origins without including the entered value.
+      }
+      return null;
+    }
 
-function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    function validSnapshot(data, site, minutes) {
+      const text = (value) => typeof value === "string" && value.length > 0;
+      const at = (value) => text(value) && Number.isFinite(Date.parse(value));
+      const count = (value) => Number.isSafeInteger(value) && value >= 0;
+      const pageCounts = (row) => row && count(row.pageViews) && count(row.outboundClicks);
+      const rows = (items, valid) => Array.isArray(items) && items.every(valid);
+      return data && data.site === site && data.minutes === minutes && at(data.updatedAt)
+        && data.totals && metricKeys.every((key) => count(data.totals[key]))
+        && rows(data.coverage, (row) => row && siteNames.has(row.site) && (row.lastSeen === null || at(row.lastSeen)))
+        && rows(data.series, (row) => pageCounts(row) && at(row.at))
+        && rows(data.topPages, (row) => pageCounts(row) && siteNames.has(row.site) && typeof row.path === "string")
+        && rows(data.recent, (row) => row && siteNames.has(row.site) && typeof row.path === "string" && text(row.type)
+          && at(row.at) && (row.asin === undefined || text(row.asin))
+          && (row.placement === undefined || text(row.placement)));
+    }
 
-// ===== Backend connection =====
-function setBackend(url){
-  BACKEND_URL=url;
-  localStorage.setItem('aff_backend_url', url);
-  if(url){ document.getElementById('modeLabel').textContent='LIVE'; document.getElementById('backendStatus').textContent='Connected to '+url; }
-  else { document.getElementById('modeLabel').textContent='DEMO MODE'; document.getElementById('backendStatus').textContent='Not configured — demo mode.'; }
-}
-document.getElementById('connectBtn').addEventListener('click',()=>{
-  const v=document.getElementById('backendInput').value.trim();
-  setBackend(v);
-});
-document.getElementById('backendInput').value=BACKEND_URL;
-setBackend(BACKEND_URL);
+    function resetSnapshot(message) {
+      snapshot = null;
+      render(null, message);
+    }
 
-// Poll backend if configured
-async function pollBackend(){
-  if(!BACKEND_URL) return;
-  try{
-    const r=await fetch(BACKEND_URL+'/api/events?limit=500');
-    if(r.ok){ const d=await r.json(); if(Array.isArray(d.events)){ events=d.events; saveEvents(events); refresh(); } }
-  }catch(e){ console.warn('backend poll failed',e); }
-}
+    function endRemoteConnection() {
+      connection = null;
+      validating = false;
+      connectButton.disabled = false;
+      connectPanel.hidden = false;
+      disconnectButton.hidden = true;
+    }
 
-// ===== Events =====
-document.getElementById('rangeSel').addEventListener('change', refresh);
-document.getElementById('linkSel').addEventListener('change', refresh);
-document.getElementById('deviceSel').addEventListener('change', refresh);
-document.getElementById('countrySel').addEventListener('change', refresh);
-document.getElementById('exportBtn').addEventListener('click', ()=>{
-  const fe=filteredEvents();
-  const headers=['ts','linkName','category','device','browser','country','referrer','campaign','sessionId'];
-  const rows=[headers.join(',')].concat(fe.map(e=>headers.map(h=>`"${String(e[h]||'').replace(/"/g,'""')}"`).join(',')));
-  const blob=new Blob([rows.join('\n')],{type:'text/csv'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='clicks.csv'; a.click();
-});
+    function connectionFailed(detail, accessDenied = false) {
+      if (!localCollector && (validating || accessDenied)) {
+        if (accessDenied && connection && !validating) collectorField.value = connection.origin;
+        endRemoteConnection();
+        resetSnapshot("Connect the collector to see activity.");
+      } else if (!snapshot) {
+        render(null, "Data is currently unavailable.");
+      }
+      setStatus(snapshot ? "stale" : "error",
+        snapshot ? "Refresh delayed" : accessDenied ? "Access denied" : "Connection unavailable", detail);
+    }
 
-// Init
-seedDemo2();
-refresh();
-if(BACKEND_URL) pollBackend();
-setInterval(()=>{ if(!BACKEND_URL) simulateClick(); else pollBackend(); }, 4000);
-setInterval(()=>{ if(BACKEND_URL) pollBackend(); }, 15000);
-window.addEventListener('resize', refresh);
-</script>
+    async function refresh() {
+      clearTimeout(timer);
+      if (!connection || document.hidden) return;
+      if (request) {
+        refreshQueued = true;
+        request.abort();
+        return;
+      }
+
+      const activeConnection = connection;
+      const site = siteField.value;
+      const minutes = Number(rangeField.value);
+      const url = new URL("/api/dashboard", activeConnection.origin);
+      url.search = new URLSearchParams({ site, minutes });
+      const headers = { Accept: "application/json" };
+      if (activeConnection.token) headers.Authorization = "Bearer " + activeConnection.token;
+
+      const controller = new AbortController();
+      request = controller;
+      let timedOut = false;
+      const timeout = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, 9000);
+      try {
+        const response = await fetch(url, {
+          headers, signal: controller.signal, cache: "no-store", credentials: "omit",
+          redirect: "error", referrerPolicy: "no-referrer",
+        });
+        if (controller.signal.aborted) return;
+        if (response.status === 401 || response.status === 403) {
+          connectionFailed("The collector rejected this connection. Check the read-only token and dashboard access.", true);
+          return;
+        }
+        if (!response.ok) throw new Error("Collector response failed");
+        const data = await response.json();
+        if (controller.signal.aborted) return;
+        if (!validSnapshot(data, site, minutes)) throw new Error("Invalid dashboard snapshot");
+
+        snapshot = data;
+        render(data);
+        setStatus("connected", "Connected");
+        if (validating) {
+          const focusWasInForm = document.activeElement === document.body || connectPanel.contains(document.activeElement);
+          validating = false;
+          collectorField.value = "";
+          tokenField.value = "";
+          connectPanel.hidden = true;
+          connectButton.disabled = false;
+          disconnectButton.hidden = false;
+          if (focusWasInForm) disconnectButton.focus();
+        }
+      } catch {
+        if (!controller.signal.aborted || timedOut) {
+          connectionFailed(snapshot ? "Showing the last successful update. The dashboard will retry."
+            : "The collector did not return a dashboard update. Check its URL and availability.");
+        }
+      } finally {
+        clearTimeout(timeout);
+        request = null;
+        if (refreshQueued) {
+          refreshQueued = false;
+          void refresh();
+        } else if (connection && !document.hidden) {
+          const interval = { "30": 5000, "60": 10000, "1440": 60000 };
+          timer = setTimeout(refresh, interval[rangeField.value] || 10000);
+        }
+      }
+    }
+
+    byId("connect-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (localCollector || validating) return;
+      const origin = originFrom(collectorField.value);
+      const token = tokenField.value.trim();
+      if (!origin || !token) {
+        setStatus("error", "Check connection details",
+          "Enter an HTTPS origin without a path and supply the read-only token.");
+        return;
+      }
+      connection = { origin, token };
+      validating = true;
+      connectButton.disabled = true;
+      setStatus("loading", "Connecting");
+      resetSnapshot("Waiting for the collector.");
+      void refresh();
+    });
+
+    disconnectButton.addEventListener("click", () => {
+      clearTimeout(timer);
+      request?.abort();
+      tokenField.value = "";
+      endRemoteConnection();
+      resetSnapshot("Connect the collector to see activity.");
+      setStatus("idle", "Disconnected");
+      collectorField.focus();
+    });
+
+    for (const select of [siteField, rangeField]) {
+      select.addEventListener("change", () => {
+        if (!connection) return;
+        resetSnapshot("Waiting for the selected data.");
+        setStatus("loading", "Loading");
+        void refresh();
+      });
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        clearTimeout(timer);
+        refreshQueued = false;
+        request?.abort();
+      } else {
+        void refresh();
+      }
+    });
+
+    if (localCollector) {
+      connectPanel.hidden = true;
+      setStatus("loading", "Connecting");
+      resetSnapshot("Waiting for the local collector.");
+      void refresh();
+    } else {
+      collectorField.value = originFrom(document.querySelector('meta[name="collector-url"]').content) ?? "";
+      resetSnapshot("Connect the collector to see activity.");
+    }
+  </script>
 </body>
 </html>
